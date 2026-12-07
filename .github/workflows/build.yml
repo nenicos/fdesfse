@@ -21,10 +21,13 @@ jobs:
           sudo modprobe vhci-hcd || true
           usbip version
 
-      - name: Clone and build VM
+      - name: Clone, setup, and build VM
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           git clone https://github.com/atomsprout/vphone-linux.git /tmp/vphone
           cd /tmp/vphone
+          sudo DEBIAN_FRONTEND=noninteractive ./setup.sh
           sudo ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
 
       - name: Archive VM in chunks
