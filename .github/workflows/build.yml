@@ -12,11 +12,14 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
-      - name: Load USB/IP kernel modules
+      - name: Install USB/IP tools and load modules
         run: |
           sudo apt-get update
-          sudo apt-get install -y linux-modules-extra-$(uname -r) linux-tools-$(uname -r) zstd
-          sudo modprobe vhci-hcd usbip-core
+          sudo apt-get install -y linux-tools-generic linux-tools-azure linux-modules-extra-azure zstd || true
+          USBIP_BIN=$(find /usr/lib/linux-tools -name usbip -type f 2>/dev/null | head -n 1)
+          [ -n "$USBIP_BIN" ] && sudo ln -sf "$USBIP_BIN" /usr/local/bin/usbip || true
+          sudo modprobe vhci-hcd || true
+          usbip version
 
       - name: Clone and build VM
         run: |
