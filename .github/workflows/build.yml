@@ -1,0 +1,38 @@
+name: Build iOS 27 VM
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Load USB/IP kernel modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-modules-extra-$(uname -r) linux-tools-$(uname -r) zstd
+          sudo modprobe vhci-hcd usbip-core
+
+      - name: Clone and build VM
+        run: |
+          git clone https://github.com/atomsprout/vphone-linux.git /tmp/vphone
+          cd /tmp/vphone
+          sudo ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+
+      - name: Archive VM in chunks
+        run: |
+          mkdir -p /tmp/out
+          sudo tar -I "zstd -T0 -3" -cf - -C /root/vphone-setup-work/devices ios27 | split -b 4G - /tmp/out/ios27.tar.zst.part-
+          ls -lh /tmp/out
+
+      - name: Upload VM parts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios27-vm
+          path: /tmp/out/ios27.tar.zst.part-*
+          retention-days: 3
